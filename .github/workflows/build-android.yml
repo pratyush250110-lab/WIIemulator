@@ -28,10 +28,20 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.15729638" "cmake;3.25.2"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.15729638"
 
-          # Android publishes API 37.0 under this directory, while the
-          # current Android Gradle Plugin looks for the android-37 alias.
+          # Select a CMake package version that Google actually publishes.
+          CMAKE_VERSION="$(sdkmanager --list | sed -nE 's/^[[:space:]]*cmake;([0-9.]+)[[:space:]]+\|.*/\1/p' | sort -V | tail -n 1)"
+          if [ -z "$CMAKE_VERSION" ]; then
+            echo "No Android SDK CMake package was found."
+            sdkmanager --list | grep -i cmake || true
+            exit 1
+          fi
+          echo "Installing Android SDK CMake $CMAKE_VERSION"
+          sdkmanager "cmake;$CMAKE_VERSION"
+
+          # API 37.0 is published under this directory; provide the
+          # android-37 alias expected by this Gradle configuration.
           if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
